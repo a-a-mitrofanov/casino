@@ -1,0 +1,46 @@
+curl -X POST http://127.0.0.1:8000/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"alice","password":"secret123"}'
+
+
+curl -X POST http://127.0.0.1:8000/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"alice","password":"secret123"}'
+
+
+curl -X POST http://127.0.0.1:8000/bets \
+  -H "X-User: alice" \
+  -H "Content-Type: application/json" \
+  -d '{"game":"coinflip","stake":10,"params":{"call":"heads"}}'
+
+
+curl -X POST http://127.0.0.1:8000/bets \
+  -H "X-User: alice" \
+  -H "Content-Type: application/json" \
+  -d '{"game":"roulette","stake":10,"params":{"color":"red"}}'
+
+
+# bad game name → 400
+curl -X POST http://127.0.0.1:8000/bets \
+  -H "X-User: alice" -H "Content-Type: application/json" \
+  -d '{"game":"chess","stake":10,"params":{}}'
+
+# bad params → 400 (from g.resolve's ValueError)
+curl -X POST http://127.0.0.1:8000/bets \
+  -H "X-User: alice" -H "Content-Type: application/json" \
+  -d '{"game":"coinflip","stake":10,"params":{"call":"sideways"}}'
+
+# stake 0 or negative → 422 (Pydantic Field(gt=0))
+curl -X POST http://127.0.0.1:8000/bets \
+  -H "X-User: alice" -H "Content-Type: application/json" \
+  -d '{"game":"coinflip","stake":0,"params":{"call":"heads"}}'
+
+# unknown user → 401
+curl -X POST http://127.0.0.1:8000/bets \
+  -H "X-User: ghost" -H "Content-Type: application/json" \
+  -d '{"game":"coinflip","stake":10,"params":{"call":"heads"}}'
+
+# insufficient balance → 400
+curl -X POST http://127.0.0.1:8000/bets \
+  -H "X-User: alice" -H "Content-Type: application/json" \
+  -d '{"game":"coinflip","stake":999999,"params":{"call":"heads"}}'
